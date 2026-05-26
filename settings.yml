@@ -1,0 +1,43 @@
+---
+strategy: polling
+no_screen_padding: 'no'
+dark_mode: 'no'
+static_data: ''
+polling_verb: get
+framework_version: 3.1.1
+serverless_language: ruby
+polling_url: https://retroachievements.org/API/API_GetGameInfoAndUserProgress.php?y={{ ra_api_key }}&u={{ ra_username }}&g={{ game_id }}
+polling_headers: ''
+polling_body: ''
+id: 313053
+custom_fields:
+- keyname: ra_username
+  field_type: text
+  name: RetroAchievements Username
+  description: Your RetroAchievements username
+  required: true
+- keyname: ra_api_key
+  field_type: text
+  name: RA Web API Key
+  description: |
+    Get your API key from https://retroachievements.org/controlpanel.php
+    (Look for "Keys" section, copy the "Web API Key")
+  required: true
+- keyname: game_id
+  field_type: text
+  name: Game ID
+  description: |
+    RetroAchievements Game ID to track (e.g., 2697 for Burnout 3: Takedown).
+    Find the game ID in the URL: retroachievements.org/game/[ID]
+  required: true
+- keyname: show_hardcore
+  field_type: select
+  name: Show Hardcore Stats
+  description: Display hardcore mode progress alongside standard progress
+  required: false
+  options:
+  - 'No': false
+  - 'Yes': true
+  default: false
+name: 'RetroAchievements Game Tracker '
+refresh_interval: 15

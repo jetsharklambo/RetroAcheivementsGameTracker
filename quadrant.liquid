@@ -1,0 +1,155 @@
+{%- comment -%}
+========================================
+RETROACHIEVEMENTS GAME TRACKER - QUADRANT HERO
+========================================
+Minimal quadrant layout: Just gauge with completion
+{%- endcomment -%}
+<script src="https://trmnl.com/js/highcharts/12.3.0/highcharts.js"></script>
+<script src="https://trmnl.com/js/highcharts/12.3.0/highcharts-more.js"></script>
+<script src="https://trmnl.com/js/highcharts/12.3.0/pattern-fill.js"></script>
+
+{%- comment -%} Use pre-calculated values from API {%- endcomment -%}
+{% assign total_achievements = NumAchievements | plus: 0 %}
+{% assign earned_count = NumAwardedToUser | plus: 0 %}
+{% assign completion_str = UserCompletion | remove: "%" %}
+{% assign completion_pct = completion_str | plus: 0 | round %}
+
+<style>
+  .hero-ring-wrap {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    margin: 8px auto;
+  }
+
+  .hero-ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .hero-box-art {
+    max-width: 100px;
+    max-height: 100px;
+    object-fit: contain;
+    margin-bottom: -px;
+    margin-top: 50px;
+    margin-left: 10px;
+  }
+
+  .gauge-chart {
+    width: 250px;
+    height: 250px;
+  }
+</style>
+
+{%- comment -%} Generate unique chart ID to avoid variable shadowing {%- endcomment -%}
+{% assign chart_id = "gauge-hero" | append_random %}
+
+  <div class="layout layout--center">
+    <div class="hero-ring-wrap">
+      <div id="{{ chart_id }}" class="gauge-chart"></div>
+      <script>
+        Highcharts.chart('{{ chart_id }}', {
+          chart: {
+            type: 'gauge',
+            height: '100%',
+            animation: false,
+            backgroundColor: 'transparent'
+          },
+          title: {
+            text: null
+          },
+          pane: {
+            startAngle: -150,
+            endAngle: 150,
+            background: {
+              backgroundColor: 'transparent',
+              borderWidth: 0
+            }
+          },
+          plotOptions: {
+            gauge: {
+              animation: false,
+              pivot: {
+                backgroundColor: 'transparent'
+              },
+              dial: {
+                backgroundColor: 'transparent',
+                baseWidth: 0
+              }
+            }
+          },
+          yAxis: {
+            min: 0,
+            max: 100,
+            minorTickInterval: 0,
+            tickColor: '#ffffff',
+            tickLength: 40,
+            tickPixelInterval: 40,
+            tickWidth: 0,
+            lineWidth: 0,
+            title: {
+              text: null
+            },
+            labels: {
+              distance: 15,
+              style: {
+                fontSize: '14px',
+                color: '#000'
+              }
+            },
+            plotBands: [{
+              from: 1,
+              to: {{ completion_pct }},
+              color: {
+                pattern: {
+                  image: 'https://trmnl.com/images/grayscale/gray-2.png',
+                  width: 12,
+                  height: 12
+                }
+              },
+              innerRadius: '82%',
+              borderRadius: '50%'
+            }, {
+              from: {{ completion_pct }} + 1,
+              to: 100,
+              color: {
+                pattern: {
+                  image: 'https://trmnl.com/images/grayscale/gray-5.png',
+                  width: 12,
+                  height: 12
+                }
+              },
+              innerRadius: '82%',
+              borderRadius: '50%'
+            }]
+          },
+          series: [{
+            name: 'Completion',
+            data: [{{ completion_pct }}],
+            dataLabels: {
+              enabled: false
+            }
+          }],
+          credits: {
+            enabled: false
+          }
+        });
+      </script>
+      <div class="hero-ring-center">
+        <img class="hero-box-art image-dither"
+             src="https://retroachievements.org{{ ImageBoxArt }}"
+             alt="{{ Title }}">
+        <div class="value value--medium ml--3">{{ completion_pct }}%</div>
+        <div class="label label--small ml--3">OVERALL</div>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>

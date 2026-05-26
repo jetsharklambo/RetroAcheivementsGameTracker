@@ -1,0 +1,368 @@
+{%- comment -%}
+========================================
+RETROACHIEVEMENTS GAME TRACKER - HALF VERTICAL HERO
+========================================
+Half height: Gauge + stats in compact horizontal layout
+{%- endcomment -%}
+<script src="https://trmnl.com/js/highcharts/12.3.0/highcharts.js"></script>
+<script src="https://trmnl.com/js/highcharts/12.3.0/highcharts-more.js"></script>
+<script src="https://trmnl.com/js/highcharts/12.3.0/pattern-fill.js"></script>
+
+{%- comment -%} Use pre-calculated values from API {%- endcomment -%}
+{% assign total_achievements = NumAchievements | plus: 0 %}
+{% assign earned_count = NumAwardedToUser | plus: 0 %}
+{% assign completion_str = UserCompletion | remove: "%" %}
+{% assign completion_pct = completion_str | plus: 0 | round %}
+
+{%- comment -%} Calculate points and hardcore stats {%- endcomment -%}
+{% assign total_points = 0 %}
+{% assign earned_points = 0 %}
+{% assign earned_hardcore_count = 0 %}
+
+{% for achievement in Achievements %}
+  {% assign ach = achievement[1] %}
+  {% assign total_points = total_points | plus: ach.Points %}
+  {% if ach.DateEarned %}
+    {% assign earned_points = earned_points | plus: ach.Points %}
+  {% endif %}
+  {% if ach.DateEarnedHardcore %}
+    {% assign earned_hardcore_count = earned_hardcore_count | plus: 1 %}
+  {% endif %}
+{% endfor %}
+
+{% assign playtime_hours = UserTotalPlaytime | divided_by: 60 | default: 0 %}
+
+{%- comment -%} Calculate points percentage {%- endcomment -%}
+{% if total_points > 0 %}
+  {% assign points_pct = earned_points | times: 100.0 | divided_by: total_points | round %}
+{% else %}
+  {% assign points_pct = 0 %}
+{% endif %}
+
+{%- comment -%} Show hardcore toggle {%- endcomment -%}
+{% assign show_hardcore = trmnl.plugin_settings.custom_fields_values.show_hardcore | default: false %}
+
+<style>
+  .hero-ring-wrap {
+    position: relative;
+    width: 200px;
+    height: 180px;
+    margin: 4px auto 8px;
+  }
+
+  .hero-ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .hero-box-art {
+    max-width: 80px;
+    max-height: 80px;
+    object-fit: contain;
+    margin-bottom: 6px;
+    margin-top: 60px;
+  }
+
+  .gauge-chart {
+    width: 200px;
+    height: 200px;
+  }
+
+  .hero-achievement {
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: start;
+    padding: 10px 10px;
+    border-bottom: 1px solid #ddd;
+  }
+
+  .hero-achievement:last-child {
+    border-bottom: none;
+  }
+
+  .hero-badge {
+    width: 50px;
+    height: 50px;
+  }
+
+  .hero-info {
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .hero-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .hero-date {
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+
+  .hero-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .hero-desc {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1 1 auto;
+  }
+
+  .hero-meta {
+    white-space: nowrap;
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    flex: 0 0 auto;
+  }
+
+  .hero-meta-pts {
+    letter-spacing: 0.16em;
+  }
+
+  .hero-meta-hc {
+    border: 1px solid #000;
+    padding: 0 4px;
+    letter-spacing: 0.14em;
+  }
+</style>
+
+{%- comment -%} Generate unique chart ID to avoid variable shadowing {%- endcomment -%}
+{% assign chart_id = "gauge-hero" | append_random %}
+
+{%- comment -%} Vertical stack: Gauge on top, 3 achievements below {%- endcomment -%}
+<div class="col px--small py--small">
+
+  {%- comment -%} Top: Centered Gauge {%- endcomment -%}
+  <div class="layout layout--center">
+    <div class="hero-ring-wrap">
+      <div id="{{ chart_id }}" class="gauge-chart"></div>
+      <script>
+        Highcharts.chart('{{ chart_id }}', {
+          chart: {
+            type: 'gauge',
+            height: '100%',
+            animation: false,
+            backgroundColor: 'transparent'
+          },
+          title: {
+            text: null
+          },
+          pane: {
+            startAngle: -150,
+            endAngle: 150,
+            background: {
+              backgroundColor: 'transparent',
+              borderWidth: 0
+            }
+          },
+          plotOptions: {
+            gauge: {
+              animation: false,
+              pivot: {
+                backgroundColor: 'transparent'
+              },
+              dial: {
+                backgroundColor: 'transparent',
+                baseWidth: 0
+              }
+            }
+          },
+          yAxis: {
+            min: 0,
+            max: 100,
+            minorTickInterval: 0,
+            tickColor: '#ffffff',
+            tickLength: 40,
+            tickPixelInterval: 40,
+            tickWidth: 0,
+            lineWidth: 0,
+            title: {
+              text: null
+            },
+            labels: {
+              distance: 15,
+              style: {
+                fontSize: '14px',
+                color: '#000'
+              }
+            },
+            plotBands: [{
+              from: 1,
+              to: {{ completion_pct }},
+              color: {
+                pattern: {
+                  image: 'https://trmnl.com/images/grayscale/gray-2.png',
+                  width: 12,
+                  height: 12
+                }
+              },
+              innerRadius: '82%',
+              borderRadius: '50%'
+            }, {
+              from: {{ completion_pct }} + 1,
+              to: 100,
+              color: {
+                pattern: {
+                  image: 'https://trmnl.com/images/grayscale/gray-5.png',
+                  width: 12,
+                  height: 12
+                }
+              },
+              innerRadius: '82%',
+              borderRadius: '50%'
+            }]
+          },
+          series: [{
+            name: 'Completion',
+            data: [{{ completion_pct }}],
+            dataLabels: {
+              enabled: false
+            }
+          }],
+          credits: {
+            enabled: false
+          }
+        });
+      </script>
+      <div class="hero-ring-center">
+        <img class="hero-box-art image-dither"
+             src="https://retroachievements.org{{ ImageBoxArt }}"
+             alt="{{ Title }}">
+        <div class="value value--small">{{ completion_pct }}%</div>
+        <div class="label label--small">OVERALL</div>
+      </div>
+    </div>
+  </div>
+
+  {%- comment -%} Bottom: 3 Recent Achievements {%- endcomment -%}
+  <div class="label">RECENT ACHIEVEMENTS</div>
+
+  {%- comment -%} Check if RecentAchievements exists, otherwise fall back to Achievements {%- endcomment -%}
+  {% if RecentAchievements and RecentAchievements.size > 0 %}
+    {% for ach in RecentAchievements limit: 3 %}
+    <div class="hero-achievement">
+      <img class="hero-badge image-dither"
+           src="https://retroachievements.org/Badge/{{ ach.BadgeName }}.png"
+           alt="{{ ach.Title }}">
+      <div class="hero-info">
+        <div class="hero-top">
+          <div class="hero-name title">{{ ach.Title }}</div>
+          <div class="hero-date label">
+            {% assign date_parts = ach.DateEarned | split: " " %}
+            {% assign date_only = date_parts[0] | split: "-" %}
+            {% assign month_num = date_only[1] | plus: 0 %}
+            {% case month_num %}
+              {% when 1 %}{% assign month_name = "Jan" %}
+              {% when 2 %}{% assign month_name = "Feb" %}
+              {% when 3 %}{% assign month_name = "Mar" %}
+              {% when 4 %}{% assign month_name = "Apr" %}
+              {% when 5 %}{% assign month_name = "May" %}
+              {% when 6 %}{% assign month_name = "Jun" %}
+              {% when 7 %}{% assign month_name = "Jul" %}
+              {% when 8 %}{% assign month_name = "Aug" %}
+              {% when 9 %}{% assign month_name = "Sep" %}
+              {% when 10 %}{% assign month_name = "Oct" %}
+              {% when 11 %}{% assign month_name = "Nov" %}
+              {% when 12 %}{% assign month_name = "Dec" %}
+            {% endcase %}
+            {{ month_name }} {{ date_only[2] }}
+          </div>
+        </div>
+        <div class="hero-bottom">
+          <div class="hero-desc description">{{ ach.Description }}</div>
+          <div class="hero-meta">
+            <span class="hero-meta-pts label">{{ ach.Points }} PTS</span>
+            {% if ach.DateEarnedHardcore %}
+              <span class="hero-meta-hc label">HC</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    {%- comment -%} Fallback: Use Achievements hash if serverless didn't run {%- endcomment -%}
+    {% assign recent_limit = 0 %}
+    {% for achievement in Achievements %}
+      {% if recent_limit < 3 and achievement[1].DateEarned %}
+        {% assign ach = achievement[1] %}
+    <div class="hero-achievement">
+      <img class="hero-badge image-dither"
+           src="https://retroachievements.org/Badge/{{ ach.BadgeName }}.png"
+           alt="{{ ach.Title }}">
+      <div class="hero-info">
+        <div class="hero-top">
+          <div class="hero-name title">{{ ach.Title }}</div>
+          <div class="hero-date label">
+            {% assign date_parts = ach.DateEarned | split: " " %}
+            {% assign date_only = date_parts[0] | split: "-" %}
+            {% assign month_num = date_only[1] | plus: 0 %}
+            {% case month_num %}
+              {% when 1 %}{% assign month_name = "Jan" %}
+              {% when 2 %}{% assign month_name = "Feb" %}
+              {% when 3 %}{% assign month_name = "Mar" %}
+              {% when 4 %}{% assign month_name = "Apr" %}
+              {% when 5 %}{% assign month_name = "May" %}
+              {% when 6 %}{% assign month_name = "Jun" %}
+              {% when 7 %}{% assign month_name = "Jul" %}
+              {% when 8 %}{% assign month_name = "Aug" %}
+              {% when 9 %}{% assign month_name = "Sep" %}
+              {% when 10 %}{% assign month_name = "Oct" %}
+              {% when 11 %}{% assign month_name = "Nov" %}
+              {% when 12 %}{% assign month_name = "Dec" %}
+            {% endcase %}
+            {{ month_name }} {{ date_only[2] }}
+          </div>
+        </div>
+        <div class="hero-bottom">
+          <div class="hero-desc description">{{ ach.Description }}</div>
+          <div class="hero-meta">
+            <span class="hero-meta-pts label">{{ ach.Points }} PTS</span>
+            {% if ach.DateEarnedHardcore %}
+              <span class="hero-meta-hc label">HC</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+        {% assign recent_limit = recent_limit | plus: 1 %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+
+</div>
+
+{%- comment -%} Title Bar {%- endcomment -%}
+<div class="title_bar">
+  <img class="image" src="data:image/svg+xml;base64,PHN2ZyB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgaGVpZ2h0PSIyMG1tIiB3aWR0aD0iMjBtbSIgdmVyc2lvbj0iMS4xIiB4bWxuczpjYz0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjIiB4bWxuczpkYz0iaHR0cDovL3B1cmwub3JnL2RjL2VsZW1lbnRzLzEuMS8iIHZpZXdCb3g9IjAgMCAyMCAyMCI+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC03My41MDQgLTEyMC4wNikiPgo8ZyB0cmFuc2Zvcm09Im1hdHJpeCguMzUyNzggMCAwIC0uMzUyNzggLTQuMzA4MyAzMjYuNzgpIj4KPGcgYXJpYS1sYWJlbD0iUkEiIHN0eWxlPSJmb250LXZhcmlhbnQtbGlnYXR1cmVzOm5vcm1hbDtmb250LXZhcmlhbnQtbnVtZXJpYzpub3JtYWw7Zm9udC12YXJpYW50LWNhcHM6bm9ybWFsO2ZvbnQtZmVhdHVyZS1zZXR0aW5nczpub3JtYWwiIHRyYW5zZm9ybT0ibWF0cml4KDEuMTI5MyAwIDAgLTEuMTA5MiAtMjguMjQ2IC00NS43ODQpIj4KPHBhdGggc3R5bGU9ImZvbnQtdmFyaWFudC1saWdhdHVyZXM6bm9ybWFsO2ZvbnQtdmFyaWFudC1udW1lcmljOm5vcm1hbDtmb250LXZhcmlhbnQtY2Fwczpub3JtYWw7Zm9udC1mZWF0dXJlLXNldHRpbmdzOm5vcm1hbCIgZD0ibTIyMC41Ny01NTMuNTloMTEuNzNxMS44OSAwIDMuMTIgMS4xNCAxLjI2IDEuMTQgMS4yNiAzLjQ1IDAgMC45OS0wLjMzIDEuODYtMC4zMyAwLjg0LTAuOTMgMS40Ny0wLjU3IDAuNjMtMS4zOCAwLjk5dC0xLjc0IDAuMzZoLTAuOTlsOC41NSAxNS4wM2gtNC4yOWwtNS45NC0xMC4yOXYxMC4yOWgtMy45OXYtMTkuMTdoNi41MXEwLjI0IDAgMC4zNi0wLjE4IDAuMTUtMC4xOCAwLjE1LTAuMzl0LTAuMTUtMC4zNnEtMC4xMi0wLjE4LTAuMzYtMC4xOGgtNy41OXYyMC4yOGgtMy45OXptMTIuNjYgMTAuMjZxMC44Ny0wLjA2IDEuNjgtMC41MSAwLjg0LTAuNDUgMS40Ny0xLjJ0MS4wMi0xLjc0cTAuMzktMS4wMiAwLjM5LTIuMjIgMC0xLjIzLTAuMzktMi4yOHQtMS4xMS0xLjgtMS43NC0xLjE3cS0wLjk5LTAuNDItMi4yNS0wLjQyaC0xMS43M3YtNC4wNWgxMS43M3ExLjk4IDAgMy43MiAwLjc1dDMuMDMgMi4wNyAyLjAxIDMuMDlxMC43NSAxLjc3IDAuNzUgMy44MSAwIDIuNTgtMC44NyA0LjQ3LTAuODcgMS44Ni0yLjM3IDNsNi44NCAxMi4yNGgtNC4wOHoiLz4KPHBhdGggc3R5bGU9ImZvbnQtdmFyaWFudC1saWdhdHVyZXM6bm9ybWFsO2ZvbnQtdmFyaWFudC1udW1lcmljOm5vcm1hbDtmb250LXZhcmlhbnQtY2Fwczpub3JtYWw7Zm9udC1mZWF0dXJlLXNldHRpbmdzOm5vcm1hbCIgZD0ibTI1Mi44NC01MzIuOGgxMi40NWwtNy42Mi0yMS4xNXEtMC4wOS0wLjMtMC41NC0wLjU0dC0wLjg3LTAuMjRxLTAuNDggMC0wLjkgMC4yNC0wLjM5IDAuMjQtMC40OCAwLjU0bC04LjY3IDI0LjY2aC0zLjk5bDkuMjctMjYuMTZxMC4yMS0wLjYzIDAuNi0xLjIgMC4zOS0wLjYgMC45Ni0xLjA1IDAuNi0wLjQ4IDEuMzgtMC43NSAwLjgxLTAuMjcgMS44My0wLjI3dDEuOCAwLjI3IDEuMzUgMC43NXEwLjYgMC40NSAwLjk5IDEuMDUgMC4zOSAwLjU3IDAuNjMgMS4ybDkuMjcgMjYuMTZoLTE3LjQ2em0wLTEuMDh2LTEuMTRsLTEuOTIgNS43M2gtMy42M2w4LjI1LTIzLjkxcTAuMDYtMC4xOCAwLjI3LTAuMyAwLjI0LTAuMTUgMC40NS0wLjE1dDAuNDUgMC4xNXEwLjI0IDAuMTIgMC4zIDAuM2w2Ljg0IDE5LjMyem0zLjQyLTExLjEzLTIuNCA3LjU2aDQuODl6Ii8+CjwvZz4KPC9nPgo8L2c+Cjwvc3ZnPgo=">
+  <span class="title">RetroAchievements</span>
+  <span class="instance">{{ User }}</span>
+</div>
